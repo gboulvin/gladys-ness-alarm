@@ -1,45 +1,43 @@
 // -----------------------------------------------------------------------------
-// Integration configuration.
-//
-// The configuration is filled in by the user in Gladys, from the `config_schema`
-// declared in `gladys-assistant-integration.json`. The SDK fetches it for you
-// (`gladys.getConfig()`) and notifies you of every change through
-// `gladys.onConfigUpdated()`.
-//
-// This module only provides defaults and normalizes the received object, so the
-// rest of the code never has to deal with `undefined`.
+// Integration configuration, filled in by the user in Gladys from the
+// `config_schema` of the manifest. This module provides the defaults (they
+// MUST stay consistent with the manifest ones) and normalizes the received
+// object so the rest of the code never deals with `undefined`.
 // -----------------------------------------------------------------------------
 
-// Defaults: they MUST stay consistent with the `default` values declared in the
-// `config_schema` of the manifest.
+export const MAX_ZONES = 32;
+
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
+  host: '',
+  port: 4999,
+  code: '',
+  zones: 8,
+  motion_zones: '',
 };
+
+/** "3, 4;9" -> [3, 4, 9], only valid zone numbers. */
+export function parseZoneList(text, maxZones = MAX_ZONES) {
+  const zones = String(text ?? '')
+    .split(/[\s,;]+/)
+    .filter(Boolean)
+    .map(Number);
+  return [...new Set(zones.filter((n) => Number.isInteger(n) && n >= 1 && n <= maxZones))];
+}
 
 /**
  * Merge the user config with the defaults.
  * @param {Record<string, unknown>} raw config returned by the SDK
  */
 export function normalizeConfig(raw = {}) {
+  const zones = Math.trunc(Number(raw.zones ?? DEFAULT_CONFIG.zones));
+  const port = Math.trunc(Number(raw.port ?? DEFAULT_CONFIG.port));
+  const maxZones = Number.isFinite(zones) && zones >= 1 ? Math.min(zones, MAX_ZONES) : 8;
   return {
-    ...DEFAULT_CONFIG,
-    ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    host: String(raw.host ?? DEFAULT_CONFIG.host).trim(),
+    port: Number.isFinite(port) && port >= 1 && port <= 65535 ? port : DEFAULT_CONFIG.port,
+    code: String(raw.code ?? DEFAULT_CONFIG.code).trim(),
+    zones: maxZones,
+    motion_zones: String(raw.motion_zones ?? DEFAULT_CONFIG.motion_zones),
+    motionZoneList: parseZoneList(raw.motion_zones, maxZones),
   };
 }
