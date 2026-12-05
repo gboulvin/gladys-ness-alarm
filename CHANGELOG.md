@@ -13,5 +13,15 @@ the notes of the version's GitHub Release.
 ### Added
 
 - First version of the Ness Alarm integration, created from the Gladys JavaScript template.
+- Local connection to Ness D8x/D16x panels (ASCII protocol over TCP, with automatic reconnection).
+- An alarm panel device (arm away, arm home, alarm triggered) and one device per zone (opening or motion sensor).
+- Scene triggers: alarm triggered, arming changed, panel connection changed.
+- Scene actions: arm or disarm, send a panic, refresh the zones.
+- Dashboard widget with the panel status and arm, disarm and panic buttons.
+- "Test the connection" button, and descriptions and texts in English, French, German and Spanish.
+
+### Removed
+
+- The demo devices, weather provider and demo texts of the template.
 
 [Unreleased]: https://github.com/gboulvin/gladys-ness-alarm/commits/main

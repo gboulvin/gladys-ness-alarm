@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 534" width="800" height="534">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b2545"/>
+      <stop offset="1" stop-color="#13315c"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="534" fill="url(#bg)"/>
+  <circle cx="400" cy="215" r="150" fill="#ffffff" fill-opacity="0.06"/>
+  <!-- shield -->
+  <path d="M400 80 L500 118 V210 C500 275 458 322 400 348 C342 322 300 275 300 210 V118 Z" fill="#e63946"/>
+  <path d="M400 100 L484 132 V210 C484 264 449 304 400 327 C351 304 316 264 316 210 V132 Z" fill="#fff"/>
+  <!-- keypad -->
+  <rect x="362" y="150" width="76" height="116" rx="10" fill="#0b2545"/>
+  <g fill="#8da9c4">
+    <circle cx="380" cy="175" r="7"/><circle cx="400" cy="175" r="7"/><circle cx="420" cy="175" r="7"/>
+    <circle cx="380" cy="198" r="7"/><circle cx="400" cy="198" r="7"/><circle cx="420" cy="198" r="7"/>
+    <circle cx="380" cy="221" r="7"/><circle cx="400" cy="221" r="7"/><circle cx="420" cy="221" r="7"/>
+  </g>
+  <circle cx="420" cy="244" r="7" fill="#e63946"/>
+  <circle cx="380" cy="244" r="7" fill="#2a9d8f"/>
+  <text x="400" y="430" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="68" font-weight="700" fill="#ffffff">Ness Alarm</text>
+  <text x="400" y="480" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="28" fill="#8da9c4">D8x / D16x · Gladys Assistant</text>
+</svg>

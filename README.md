@@ -2,11 +2,11 @@
 
 Ness D8x/D16x alarm panels: arming, zones, triggers, panic
 
-_Intégration Ness Alarm pour Gladys Assistant._
+_Centrales d'alarme Ness D8x/D16x pour Gladys Assistant, en local._
 
 An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`), from the [official JavaScript template](https://github.com/GladysAssistant/integration-template-js).
 
-> Status: in development. Follow the progress in the [issues](https://github.com/gboulvin/gladys-ness-alarm/issues).
+> Local only: the integration reaches the panel over TCP (IP232 module or serial-to-IP bridge). The protocol decoder has not been tested against a real panel yet.
 
 ## Install
 

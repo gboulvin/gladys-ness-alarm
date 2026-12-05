@@ -2,7 +2,7 @@
   "name": "gladys-ness-alarm",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Gladys Assistant integration for Ness D8x/D16x alarm panels: arming, zones, triggers, panic.",
   "type": "module",
   "main": "index.js",
   "scripts": {

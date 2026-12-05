@@ -4,175 +4,550 @@
   "name": "Ness Alarm",
   "description": {
     "en": "Ness D8x/D16x alarm panels: arming, zones, triggers, panic",
-    "fr": "Intégration Ness Alarm pour Gladys Assistant.",
-    "de": "Ness Alarm-Integration für Gladys Assistant.",
-    "es": "Integración de Ness Alarm para Gladys Assistant."
+    "fr": "Centrales Ness D8x/D16x : armement, zones, déclencheurs, panique",
+    "de": "Ness D8x/D16x Alarmzentralen: Scharfschalten, Zonen, Auslöser, Panik",
+    "es": "Centrales Ness D8x/D16x: armado, zonas, disparadores, pánico"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-ness-alarm:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-ness-alarm/main/cover.png",
   "categories": ["security"],
-  "transports": ["local", "cloud"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Connect the panel through its IP232 module or a serial-to-IP bridge, with the ASCII output enabled on the panel.",
+        "fr": "Reliez la centrale par son module IP232 ou un pont série-IP, avec la sortie ASCII activée sur la centrale.",
+        "de": "Verbinden Sie die Zentrale über das IP232-Modul oder eine Seriell-zu-IP-Brücke, mit aktivierter ASCII-Ausgabe.",
+        "es": "Conecte la central mediante su módulo IP232 o un puente serie-IP, con la salida ASCII activada en la central."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.home-assistant.io/integrations/ness_alarm/",
+          "label": {
+            "en": "Home Assistant documentation",
+            "fr": "Documentation Home Assistant",
+            "de": "Home-Assistant-Dokumentation",
+            "es": "Documentación de Home Assistant"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "host",
+      "type": "string",
+      "label": {
+        "en": "Panel address",
+        "fr": "Adresse de la centrale",
+        "de": "Adresse der Zentrale",
+        "es": "Dirección de la central"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
       "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+        "en": "IP address or host name of the IP232 module or serial bridge.",
+        "fr": "Adresse IP ou nom d'hôte du module IP232 ou du pont série.",
+        "de": "IP-Adresse oder Hostname des IP232-Moduls oder der Seriell-Brücke.",
+        "es": "Dirección IP o nombre de host del módulo IP232 o del puente serie."
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "placeholder": {
+        "en": "e.g. 192.168.1.50",
+        "fr": "ex. 192.168.1.50",
+        "de": "z. B. 192.168.1.50",
+        "es": "p. ej. 192.168.1.50"
+      },
+      "required": true
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
+      "key": "port",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "TCP port",
+        "fr": "Port TCP",
+        "de": "TCP-Port",
+        "es": "Puerto TCP"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "TCP port of the module (4999 by default).",
+        "fr": "Port TCP du module (4999 par défaut).",
+        "de": "TCP-Port des Moduls (standardmäßig 4999).",
+        "es": "Puerto TCP del módulo (4999 por defecto)."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 4999,
+      "min": 1,
+      "max": 65535
+    },
+    {
+      "key": "code",
+      "type": "secret",
+      "label": {
+        "en": "User code",
+        "fr": "Code utilisateur",
+        "de": "Benutzercode",
+        "es": "Código de usuario"
+      },
+      "description": {
+        "en": "4 to 6 digit code used to arm, disarm and send a panic. Leave empty for a read-only integration.",
+        "fr": "Code de 4 à 6 chiffres pour armer, désarmer et lancer une panique. Vide : intégration en lecture seule.",
+        "de": "4- bis 6-stelliger Code zum Scharf-/Unscharfschalten und für Panik. Leer: nur Lesezugriff.",
+        "es": "Código de 4 a 6 dígitos para armar, desarmar y enviar un pánico. Vacío: solo lectura."
+      },
+      "required": false
+    },
+    {
+      "key": "zones",
+      "type": "number",
+      "label": {
+        "en": "Number of zones",
+        "fr": "Nombre de zones",
+        "de": "Anzahl der Zonen",
+        "es": "Número de zonas"
+      },
+      "description": {
+        "en": "How many zones to create as devices (1 to 32).",
+        "fr": "Nombre de zones à créer comme appareils (1 à 32).",
+        "de": "Anzahl der Zonen, die als Geräte angelegt werden (1 bis 32).",
+        "es": "Número de zonas a crear como dispositivos (1 a 32)."
+      },
+      "required": false,
+      "default": 8,
+      "min": 1,
+      "max": 32
+    },
+    {
+      "key": "motion_zones",
+      "type": "string",
+      "label": {
+        "en": "Motion zones",
+        "fr": "Zones de mouvement",
+        "de": "Bewegungszonen",
+        "es": "Zonas de movimiento"
+      },
+      "description": {
+        "en": "Zone numbers fitted with a motion detector, separated by commas. The others are door or window contacts.",
+        "fr": "Numéros des zones munies d'un détecteur de mouvement, séparés par des virgules. Les autres sont des contacts.",
+        "de": "Zonennummern mit Bewegungsmelder, durch Kommas getrennt. Alle anderen sind Tür- oder Fensterkontakte.",
+        "es": "Números de zona con detector de movimiento, separados por comas. Las demás son contactos de puerta o ventana."
+      },
+      "placeholder": {
+        "en": "e.g. 3, 4",
+        "fr": "ex. 3, 4",
+        "de": "z. B. 3, 4",
+        "es": "p. ej. 3, 4"
+      },
+      "required": false,
+      "default": ""
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 15
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "alarm_triggered",
+      "label": {
+        "en": "Alarm triggered",
+        "fr": "Alarme déclenchée",
+        "de": "Alarm ausgelöst",
+        "es": "Alarma activada"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The panel reports an alarm on a zone.",
+        "fr": "La centrale signale une alarme sur une zone.",
+        "de": "Die Zentrale meldet einen Alarm in einer Zone.",
+        "es": "La central señala una alarma en una zona."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
+          "key": "zone",
+          "type": "number",
+          "label": {
+            "en": "Zone (empty: any)",
+            "fr": "Zone (vide : toutes)",
+            "de": "Zone (leer: alle)",
+            "es": "Zona (vacío: todas)"
+          },
+          "min": 1,
+          "max": 32
+        }
+      ],
+      "variables": [
         {
-          "key": "target",
+          "key": "zone",
+          "type": "number",
+          "label": {
+            "en": "Zone number",
+            "fr": "Numéro de zone",
+            "de": "Zonennummer",
+            "es": "Número de zona"
+          }
+        }
+      ]
+    },
+    {
+      "key": "arming_changed",
+      "label": {
+        "en": "Arming changed",
+        "fr": "Armement modifié",
+        "de": "Scharfschaltung geändert",
+        "es": "Armado modificado"
+      },
+      "description": {
+        "en": "The arming state of the panel changed.",
+        "fr": "L'état d'armement de la centrale a changé.",
+        "de": "Der Scharfschaltstatus der Zentrale hat sich geändert.",
+        "es": "El estado de armado de la central ha cambiado."
+      },
+      "fields": [
+        {
+          "key": "mode",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "New state",
+            "fr": "Nouvel état",
+            "de": "Neuer Status",
+            "es": "Nuevo estado"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "disarmed",
+              "label": {
+                "en": "Disarmed",
+                "fr": "Désarmée",
+                "de": "Unscharf",
+                "es": "Desarmada"
+              }
+            },
+            {
+              "value": "arming",
+              "label": {
+                "en": "Arming (exit delay)",
+                "fr": "Armement (délai de sortie)",
+                "de": "Wird scharf (Ausgangsverzögerung)",
+                "es": "Armando (retardo de salida)"
+              }
+            },
+            {
+              "value": "pending",
+              "label": {
+                "en": "Entry delay",
+                "fr": "Délai d'entrée",
+                "de": "Eingangsverzögerung",
+                "es": "Retardo de entrada"
+              }
+            },
+            {
+              "value": "armed_away",
+              "label": {
+                "en": "Armed (away)",
+                "fr": "Armée (absent)",
+                "de": "Scharf (abwesend)",
+                "es": "Armada (ausente)"
+              }
+            },
+            {
+              "value": "armed_home",
+              "label": {
+                "en": "Armed (home)",
+                "fr": "Armée (présent)",
+                "de": "Scharf (zuhause)",
+                "es": "Armada (en casa)"
+              }
+            },
+            {
+              "value": "armed_day",
+              "label": {
+                "en": "Armed (day)",
+                "fr": "Armée (jour)",
+                "de": "Scharf (Tag)",
+                "es": "Armada (día)"
+              }
+            },
+            {
+              "value": "armed_night",
+              "label": {
+                "en": "Armed (night)",
+                "fr": "Armée (nuit)",
+                "de": "Scharf (Nacht)",
+                "es": "Armada (noche)"
+              }
+            },
+            {
+              "value": "armed_vacation",
+              "label": {
+                "en": "Armed (vacation)",
+                "fr": "Armée (vacances)",
+                "de": "Scharf (Urlaub)",
+                "es": "Armada (vacaciones)"
+              }
+            },
+            {
+              "value": "armed_highest",
+              "label": {
+                "en": "Armed (highest)",
+                "fr": "Armée (maximum)",
+                "de": "Scharf (maximal)",
+                "es": "Armada (máximo)"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "mode",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "New state",
+            "fr": "Nouvel état",
+            "de": "Neuer Status",
+            "es": "Nuevo estado"
+          }
+        },
+        {
+          "key": "previous_mode",
+          "type": "string",
+          "label": {
+            "en": "Previous state",
+            "fr": "État précédent",
+            "de": "Vorheriger Status",
+            "es": "Estado anterior"
+          }
+        }
+      ]
+    },
+    {
+      "key": "panel_connection",
+      "label": {
+        "en": "Panel connection changed",
+        "fr": "Connexion à la centrale modifiée",
+        "de": "Verbindung zur Zentrale geändert",
+        "es": "Conexión con la central modificada"
+      },
+      "description": {
+        "en": "The link to the panel was lost or restored.",
+        "fr": "La liaison avec la centrale est perdue ou rétablie.",
+        "de": "Die Verbindung zur Zentrale wurde unterbrochen oder wiederhergestellt.",
+        "es": "El enlace con la central se perdió o se restableció."
+      },
+      "fields": [
+        {
+          "key": "status",
+          "type": "select",
+          "label": {
+            "en": "Status",
+            "fr": "Statut",
+            "de": "Status",
+            "es": "Estado"
+          },
+          "options": [
+            {
+              "value": "connected",
+              "label": {
+                "en": "Connected",
+                "fr": "Connectée",
+                "de": "Verbunden",
+                "es": "Conectada"
+              }
+            },
+            {
+              "value": "disconnected",
+              "label": {
+                "en": "Disconnected",
+                "fr": "Déconnectée",
+                "de": "Getrennt",
+                "es": "Desconectada"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Status",
+            "fr": "Statut",
+            "de": "Status",
+            "es": "Estado"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "set_arming",
+      "label": {
+        "en": "Arm or disarm the alarm",
+        "fr": "Armer ou désarmer l'alarme",
+        "de": "Alarm scharf- oder unscharfschalten",
+        "es": "Armar o desarmar la alarma"
+      },
       "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+        "en": "Sends an arming command to the panel.",
+        "fr": "Envoie une commande d'armement à la centrale.",
+        "de": "Sendet einen Scharfschaltbefehl an die Zentrale.",
+        "es": "Envía un comando de armado a la central."
       },
       "timeout_seconds": 15,
       "fields": [
         {
-          "key": "device",
+          "key": "mode",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "label": {
+            "en": "Mode",
+            "fr": "Mode",
+            "de": "Modus",
+            "es": "Modo"
+          },
+          "required": true,
+          "default": "away",
+          "options": [
+            {
+              "value": "away",
+              "label": {
+                "en": "Arm (away)",
+                "fr": "Armer (absent)",
+                "de": "Scharf (abwesend)",
+                "es": "Armar (ausente)"
+              }
+            },
+            {
+              "value": "home",
+              "label": {
+                "en": "Arm (home)",
+                "fr": "Armer (présent)",
+                "de": "Scharf (zuhause)",
+                "es": "Armar (en casa)"
+              }
+            },
+            {
+              "value": "disarmed",
+              "label": {
+                "en": "Disarm",
+                "fr": "Désarmer",
+                "de": "Unscharf schalten",
+                "es": "Desarmar"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "sent",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Command sent",
+            "fr": "Commande envoyée",
+            "de": "Befehl gesendet",
+            "es": "Comando enviado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "panic",
+      "label": {
+        "en": "Send a panic",
+        "fr": "Lancer une panique",
+        "de": "Panik auslösen",
+        "es": "Enviar un pánico"
+      },
+      "description": {
+        "en": "Triggers the panic alarm of the panel.",
+        "fr": "Déclenche l'alarme panique de la centrale.",
+        "de": "Löst den Panikalarm der Zentrale aus.",
+        "es": "Activa la alarma de pánico de la central."
+      },
+      "timeout_seconds": 15,
+      "outputs": [
+        {
+          "key": "sent",
+          "type": "boolean",
+          "label": {
+            "en": "Command sent",
+            "fr": "Commande envoyée",
+            "de": "Befehl gesendet",
+            "es": "Comando enviado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "refresh_status",
+      "label": {
+        "en": "Refresh the zones",
+        "fr": "Rafraîchir les zones",
+        "de": "Zonen aktualisieren",
+        "es": "Actualizar las zonas"
+      },
+      "description": {
+        "en": "Asks the panel for the current state of its zones.",
+        "fr": "Demande à la centrale l'état actuel de ses zones.",
+        "de": "Fragt die Zentrale nach dem aktuellen Zonenstatus.",
+        "es": "Pide a la central el estado actual de sus zonas."
+      },
+      "timeout_seconds": 15,
+      "outputs": [
+        {
+          "key": "sent",
+          "type": "boolean",
+          "label": {
+            "en": "Request sent",
+            "fr": "Demande envoyée",
+            "de": "Anfrage gesendet",
+            "es": "Solicitud enviada"
+          }
+        },
+        {
+          "key": "connected",
+          "type": "boolean",
+          "label": {
+            "en": "Panel connected",
+            "fr": "Centrale connectée",
+            "de": "Zentrale verbunden",
+            "es": "Central conectada"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "alarm_status",
+      "label": {
+        "en": "Alarm",
+        "fr": "Alarme",
+        "de": "Alarm",
+        "es": "Alarma"
       },
-      "icon": "activity",
+      "description": {
+        "en": "Panel connection, arming state, alarm and open zones, with arm, disarm and panic buttons.",
+        "fr": "Connexion, armement, alarme et zones ouvertes de la centrale, avec boutons armer, désarmer et panique.",
+        "de": "Verbindung, Scharfschaltung, Alarm und offene Zonen mit Tasten für Scharf, Unscharf und Panik.",
+        "es": "Conexión, armado, alarma y zonas abiertas de la central, con botones armar, desarmar y pánico."
+      },
+      "icon": "shield",
       "action_timeout_seconds": 15
     }
   ]

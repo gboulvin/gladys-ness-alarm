@@ -1,153 +1,118 @@
 // -----------------------------------------------------------------------------
-// Device registry.
+// Devices: one alarm panel and one device per zone (opening or motion sensor).
 //
-// Add or remove device types here. Each device lives in its own file and
-// exposes the same shape:
-//   - key                        : short identifier (used in logs)
-//   - deviceExternalId(gladys)   : the device external_id (for dispatch)
-//   - buildDevice(gladys, config): the discovery payload sent to Gladys. Every
-//     feature carries `name`, `min`, `max`, `read_only` and `has_feedback`,
-//     even a text or image one (min: 0, max: 0): see switchDevice.js
-//   - onPoll(gladys, config)      (optional): periodic read, for a device
-//     published with a `poll_frequency` (see createPoller below)
-//   - onSetValue(gladys, {...})   (optional): run a user command
-//   - onGetImage(gladys, {...})   (optional): fresh camera capture, resolved
-//     as an `image/jpg;base64,...` string (cameras only)
-//   - startPush(gladys, config)   (optional): subscribe to a real-time stream
-//   - transport(gladys, config)   (optional): effective transport of the
-//     device, shown as a badge in Gladys. Either a plain string ('local' |
-//     'cloud' | 'unreachable') or an object `{ transport, degraded, message }`
-//     to also flag the "works, but not nominal" state (orange dot + tooltip)
-//   - identify(gladys, {...})     (optional): make the physical device signal
-//     itself (blink...), used by the `identify` manifest action
-//   - actions                     (optional): manifest action handlers, keyed
-//     by the action `key` declared in gladys-assistant-integration.json
-//   - sceneTriggers               (optional): keys of the manifest
-//     `scene_triggers` the device fires with `gladys.publishSceneEvent`
+// External ids are forever: the panel is `ness-panel` / `main` (a Ness panel
+// has no serial number, and the host can change), a zone is `ness-zone` / its
+// number on the panel.
 // -----------------------------------------------------------------------------
 
-import { DEVICE_POLL_FREQUENCIES } from '@gladysassistant/integration-sdk';
-import { weatherStation } from './weatherStation.js';
-import { switchDevice } from './switchDevice.js';
-import { light } from './light.js';
-import { plug } from './plug.js';
-import { motionSensor } from './motionSensor.js';
-import { camera } from './camera.js';
+import { DEVICE_FEATURE_CATEGORIES, DEVICE_FEATURE_TYPES } from '@gladysassistant/integration-sdk';
+import { MODE, isArmed } from '../ness/panel.js';
 
-export const DEVICE_BLUEPRINTS = [weatherStation, switchDevice, light, plug, motionSensor, camera];
+const PANEL_ID = 'main';
 
-// Every scene trigger key the devices fire: each one must be declared in the
-// manifest `scene_triggers` field, or the core answers 404 (see the tests).
-export const SCENE_TRIGGER_KEYS = DEVICE_BLUEPRINTS.flatMap((bp) => bp.sceneTriggers ?? []);
+export const PANEL_FEATURE = { ARMED_AWAY: 'armed-away', ARMED_HOME: 'armed-home', ALARM: 'alarm' };
+const ZONE_FEATURE = 'open';
 
-/**
- * Build the discovery payload for Gladys (all devices).
- */
-export function buildDiscoveredDevices(gladys, config) {
-  return DEVICE_BLUEPRINTS.map((bp) => bp.buildDevice(gladys, config));
-}
+export const panelIds = (gladys) => gladys.externalIds('ness-panel', PANEL_ID);
+export const zoneIds = (gladys, zone) => gladys.externalIds('ness-zone', String(zone));
 
-/**
- * Find the blueprint that owns a given device, from its external_id
- * (used to route onPoll / onSetValue / onGetImage to the right device).
- */
-export function findBlueprintByDevice(gladys, device) {
-  return DEVICE_BLUEPRINTS.find((bp) => bp.deviceExternalId(gladys) === device.external_id);
-}
+const binary = (name, externalId, category, readOnly) => ({
+  name,
+  external_id: externalId,
+  category,
+  type: DEVICE_FEATURE_TYPES.SWITCH.BINARY,
+  min: 0,
+  max: 1,
+  read_only: readOnly,
+  has_feedback: true,
+  keep_history: true,
+});
 
-// Gladys' poll ticks drift by a few milliseconds: a read due within the next
-// half-minute runs now, so a 300 s interval does not slip to 360 s.
-const POLL_TOLERANCE_MS = DEVICE_POLL_FREQUENCIES.EVERY_MINUTES / 2;
-
-/**
- * Create the `onPoll` dispatcher: route the poll to the owner blueprint, at
- * the refresh interval the user chose (`poll_frequency` config, in seconds).
- *
- * Gladys polls a device at a fixed pace, read once when the device is
- * created and at most once a minute (DEVICE_POLL_FREQUENCIES). The polled
- * devices declare that minute, and the slower interval of the config is
- * applied here by skipping the polls in between: the user can change it at
- * any time, without re-creating the devices.
- *
- * Resolves `true` when the device was read, `false` when the poll was
- * skipped. A read that throws is retried at the next poll.
- */
-export function createPoller() {
-  const lastReads = new Map();
-  return async function pollDevice(gladys, device, config) {
-    const blueprint = findBlueprintByDevice(gladys, device);
-    if (!blueprint || typeof blueprint.onPoll !== 'function') {
-      return false;
-    }
-    const now = Date.now();
-    const lastRead = lastReads.get(device.external_id);
-    if (
-      lastRead !== undefined &&
-      now - lastRead < config.poll_frequency * 1000 - POLL_TOLERANCE_MS
-    ) {
-      return false;
-    }
-    await blueprint.onPoll(gladys, config);
-    lastReads.set(device.external_id, now);
-    return true;
-  };
-}
-
-/**
- * Build the `publishTransports` payload: one entry per blueprint that reports
- * its effective transport (dual-channel devices). Devices with a single,
- * obvious channel simply do not implement `transport()`.
- *
- * A blueprint returns either a plain transport string, or an object
- * `{ transport, degraded, message }` when it needs to flag a degraded state
- * (SDK v0.7+): "it works, but not in the nominal mode" — e.g. local preferred
- * but refused, falling back to cloud. Entries WITHOUT `degraded` clear a
- * previously published degraded state, so nominal blueprints have nothing
- * special to do.
- */
-export function buildTransportEntries(gladys, config) {
-  return DEVICE_BLUEPRINTS.filter((bp) => typeof bp.transport === 'function').map((bp) => {
-    const reported = bp.transport(gladys, config);
-    const entry = typeof reported === 'string' ? { transport: reported } : reported;
-    return { external_id: bp.deviceExternalId(gladys), ...entry };
-  });
-}
-
-/**
- * Make a device signal itself (blink...) so the user can spot it among
- * identical hardware. Resolves `false` when the device has no way to.
- *
- * Written once, reached from three surfaces: the `identify` manifest action
- * (Configuration screen), the `identify_device` scene action (src/scenes.js)
- * and the button of the `demo_status` dashboard widget (src/widgets.js).
- */
-export async function signalDevice(gladys, externalId, config) {
-  const blueprint = findBlueprintByDevice(gladys, { external_id: externalId });
-  if (!blueprint || typeof blueprint.identify !== 'function') {
-    return false;
-  }
-  await blueprint.identify(gladys, { config });
-  return true;
-}
-
-/**
- * Handler of the `identify` manifest action: make the chosen device signal
- * itself, and say so under the button.
- *
- * `externalId` comes from the action's dynamic select (`"source": "devices"`
- * in the manifest): the Configuration screen populates the options with the
- * integration's OWN created devices (label = device name, value =
- * external_id), so the user never copies an identifier by hand.
- */
-export async function identifyDevice(gladys, externalId, config) {
-  if (!(await signalDevice(gladys, externalId, config))) {
-    return {
-      en: 'This device has no way to signal itself.',
-      fr: 'Cet appareil ne peut pas se signaler.',
-    };
-  }
+export function buildPanelDevice(gladys) {
+  const ids = panelIds(gladys);
   return {
-    en: 'Look around: the device is signalling itself.',
-    fr: "Regardez autour de vous : l'appareil se signale.",
+    name: 'Ness alarm panel',
+    external_id: ids.device,
+    features: [
+      binary(
+        'Armed (away)',
+        ids.feature(PANEL_FEATURE.ARMED_AWAY),
+        DEVICE_FEATURE_CATEGORIES.SWITCH,
+        false,
+      ),
+      binary(
+        'Armed (home)',
+        ids.feature(PANEL_FEATURE.ARMED_HOME),
+        DEVICE_FEATURE_CATEGORIES.SWITCH,
+        false,
+      ),
+      {
+        ...binary(
+          'Alarm triggered',
+          ids.feature(PANEL_FEATURE.ALARM),
+          DEVICE_FEATURE_CATEGORIES.SIREN,
+          true,
+        ),
+        type: DEVICE_FEATURE_TYPES.SIREN.BINARY,
+      },
+    ],
   };
+}
+
+export function buildZoneDevice(gladys, zone, config) {
+  const ids = zoneIds(gladys, zone);
+  const motion = config.motionZoneList.includes(zone);
+  return {
+    name: `Ness zone ${zone}`,
+    external_id: ids.device,
+    features: [
+      {
+        name: motion ? 'Motion' : 'Opening',
+        external_id: ids.feature(ZONE_FEATURE),
+        category: motion
+          ? DEVICE_FEATURE_CATEGORIES.MOTION_SENSOR
+          : DEVICE_FEATURE_CATEGORIES.OPENING_SENSOR,
+        type: DEVICE_FEATURE_TYPES.SENSOR.BINARY,
+        min: 0,
+        max: 1,
+        read_only: true,
+        has_feedback: false,
+        keep_history: true,
+      },
+    ],
+  };
+}
+
+export function buildDiscoveredDevices(gladys, config) {
+  const devices = [buildPanelDevice(gladys)];
+  for (let zone = 1; zone <= config.zones; zone += 1) {
+    devices.push(buildZoneDevice(gladys, zone, config));
+  }
+  return devices;
+}
+
+/** Feature values of the panel device for an arming mode. */
+export function panelValues(mode, triggered) {
+  return {
+    [PANEL_FEATURE.ARMED_AWAY]: isArmed(mode) && mode !== MODE.ARMED_HOME ? 1 : 0,
+    [PANEL_FEATURE.ARMED_HOME]: mode === MODE.ARMED_HOME ? 1 : 0,
+    [PANEL_FEATURE.ALARM]: triggered ? 1 : 0,
+  };
+}
+
+export const zoneFeatureId = (gladys, zone) => zoneIds(gladys, zone).feature(ZONE_FEATURE);
+
+/**
+ * Run a command on a panel feature: on arms (away or home), off disarms.
+ */
+export async function handleSetValue(gladys, controller, feature, value) {
+  const ids = panelIds(gladys);
+  if (feature.external_id === ids.feature(PANEL_FEATURE.ARMED_AWAY)) {
+    return controller.setArming(value ? 'away' : 'disarmed');
+  }
+  if (feature.external_id === ids.feature(PANEL_FEATURE.ARMED_HOME)) {
+    return controller.setArming(value ? 'home' : 'disarmed');
+  }
+  throw new Error(`Feature ${feature.external_id} is read-only`);
 }
