@@ -543,7 +543,7 @@
       },
       "description": {
         "en": "Panel connection, arming state, alarm and open zones, with arm, disarm and panic buttons.",
-        "fr": "Connexion, armement, alarme et zones ouvertes de la centrale, avec boutons armer, désarmer et panique.",
+        "fr": "Connexion, armement, alarme et zones ouvertes, avec boutons armer, désarmer et panique.",
         "de": "Verbindung, Scharfschaltung, Alarm und offene Zonen mit Tasten für Scharf, Unscharf und Panik.",
         "es": "Conexión, armado, alarma y zonas abiertas de la central, con botones armar, desarmar y pánico."
       },
